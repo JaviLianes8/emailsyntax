@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-11-01
+## [1.0.0] - 2026-12-10
 
 - Stabilize the ten public names, signatures, keyword defaults, result fields and failure
   codes from 0.2.0. Ship runnable examples, typed contracts and Python 3.10 through 3.14 support.
@@ -35,7 +35,9 @@ All notable changes to this project are documented here. The format follows
   expansion beyond the limits now reports `address_too_long`, preserving idempotence.
 - Add `python -m emailsyntax`. Invalid human-readable CLI results omit the original input;
   JSON still explicitly includes it and now uses ASCII escapes. Argument errors use a fixed
-  message without echoing arguments. Closed output pipes exit 1 quietly, including help and version output on Windows.
+  message without echoing arguments. Closed output pipes exit 1 quietly, including help
+  and version output on Windows. Other stdout failures and unavailable stdin report one
+  diagnostic and exit 1.
 - Malformed stdin bytes exit 1 with a fixed input-free diagnostic and no partial results.
   Human-readable CLI output escapes characters unsupported by stdout's encoding while
   preserving exit 0 for valid Unicode addresses.

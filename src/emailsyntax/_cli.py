@@ -34,29 +34,40 @@ class _Writer(Protocol):
     def write(self, text: str, /) -> object: ...
 
 
+class _OutputError(Exception):
+    pass
+
+
 class _ClosedOutput(Exception):
     pass
 
 
 def _write_stdout(text: str) -> None:
+    stream = sys.stdout
+    if stream is None:
+        raise _OutputError
     try:
-        sys.stdout.write(text)
-        sys.stdout.flush()
-    except OSError as exc:
+        stream.write(text)
+        stream.flush()
+    except (OSError, ValueError) as exc:
+        fd: int | None = None
         try:
-            fd = sys.stdout.fileno()
+            fd = stream.fileno()
             pipe = stat.S_ISFIFO(os.fstat(fd).st_mode)
         except (AttributeError, OSError, ValueError):
             pipe = False
-        if not isinstance(exc, BrokenPipeError) and not (
-            os.name == "nt" and exc.errno == errno.EINVAL and pipe
-        ):
-            raise
-        if pipe:
-            # Finalization must not flush the same pending bytes back to the closed reader.
+        closed_pipe = isinstance(exc, BrokenPipeError) or (
+            os.name == "nt" and isinstance(exc, OSError) and exc.errno == errno.EINVAL and pipe
+        )
+        if stream is sys.__stdout__ and fd == 1:
+            # The interpreter would otherwise flush the same bytes again at shutdown.
             with open(os.devnull, "wb") as sink:
                 os.dup2(sink.fileno(), fd)
-        raise _ClosedOutput from exc
+        if closed_pipe:
+            raise _ClosedOutput from exc
+        if stream is sys.__stdout__:
+            raise _OutputError from exc
+        raise
 
 
 class _Parser(argparse.ArgumentParser):
@@ -100,6 +111,8 @@ def build_parser() -> argparse.ArgumentParser:
 def _collect(args: argparse.Namespace) -> list[str]:
     addresses = list(args.addresses)
     if args.stdin:
+        if sys.stdin is None:
+            raise OSError("stdin unavailable")
         addresses.extend(line.strip() for line in sys.stdin if line.strip())
     return addresses
 
@@ -121,7 +134,7 @@ def _result_dict(result: ValidationResult) -> dict[str, object]:
 def _print_human(result: ValidationResult) -> None:
     if result.valid:
         text = f"{result.address}: valid -> {result.normalized}"
-        encoding = sys.stdout.encoding or "utf-8"
+        encoding = getattr(sys.stdout, "encoding", None) or "utf-8"
         _write_stdout(text.encode(encoding, errors="backslashreplace").decode(encoding) + "\n")
     else:
         _write_stdout(f"invalid ({result.code}) {result.reason}\n")
@@ -135,6 +148,9 @@ def _run(argv: Sequence[str] | None = None) -> int:
         addresses = _collect(args)
     except UnicodeDecodeError:
         print("error: stdin cannot be decoded with its configured encoding", file=sys.stderr)
+        return 1
+    except (OSError, ValueError):
+        print("error: cannot read from stdin", file=sys.stderr)
         return 1
     if not addresses:
         print("error: no address given; pass one or use --stdin", file=sys.stderr)
@@ -166,6 +182,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         return _run(argv)
     except _ClosedOutput:
+        return 1
+    except _OutputError:
+        print("error: cannot write to stdout", file=sys.stderr)
         return 1
 
 

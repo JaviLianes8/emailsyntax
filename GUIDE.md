@@ -123,7 +123,8 @@ except EmailSyntaxError as error:
 `emailsyntax` and `python -m emailsyntax` provide the same interface. `--help` lists options.
 `--json` returns one object for one address and an array for multiple addresses; fields match
 `ValidationResult`. JSON uses ASCII escapes for portable Unicode output. Stdin consumes one
-trimmed address per nonempty line; the batch is held in memory. A closed output pipe returns 1.
+trimmed address per nonempty line; the batch is held in memory. A closed output pipe returns 1 without a message. Other stdout failures and unavailable stdin
+return 1 with a diagnostic on stderr.
 Malformed stdin bytes return 1 with a fixed, input-free diagnostic on stderr and no results.
 Human-readable output escapes characters unsupported by stdout's encoding using backslash
 escapes; valid Unicode input still exits 0. Positional arguments are never trimmed.
