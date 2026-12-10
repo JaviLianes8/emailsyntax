@@ -8,11 +8,13 @@ mail.
 from __future__ import annotations
 
 import argparse
-import io
+import errno
 import json
+import os
+import stat
 import sys
 from collections.abc import Sequence
-from typing import NoReturn
+from typing import NoReturn, Protocol
 
 from . import __version__
 from ._api import validate
@@ -28,7 +30,42 @@ examples:
 """
 
 
+class _Writer(Protocol):
+    def write(self, text: str, /) -> object: ...
+
+
+class _ClosedOutput(Exception):
+    pass
+
+
+def _write_stdout(text: str) -> None:
+    try:
+        sys.stdout.write(text)
+        sys.stdout.flush()
+    except OSError as exc:
+        try:
+            fd = sys.stdout.fileno()
+            pipe = stat.S_ISFIFO(os.fstat(fd).st_mode)
+        except (AttributeError, OSError, ValueError):
+            pipe = False
+        if not isinstance(exc, BrokenPipeError) and not (
+            os.name == "nt" and exc.errno == errno.EINVAL and pipe
+        ):
+            raise
+        if pipe:
+            # Finalization must not flush the same pending bytes back to the closed reader.
+            with open(os.devnull, "wb") as sink:
+                os.dup2(sink.fileno(), fd)
+        raise _ClosedOutput from exc
+
+
 class _Parser(argparse.ArgumentParser):
+    def _print_message(self, message: str, file: _Writer | None = None) -> None:
+        if message and file is sys.stdout:
+            _write_stdout(message)
+        elif message:
+            (sys.stderr if file is None else file).write(message)
+
     def error(self, message: str) -> NoReturn:
         self.print_usage(sys.stderr)
         self.exit(2, "emailsyntax: invalid command arguments; see --help\n")
@@ -85,9 +122,9 @@ def _print_human(result: ValidationResult) -> None:
     if result.valid:
         text = f"{result.address}: valid -> {result.normalized}"
         encoding = sys.stdout.encoding or "utf-8"
-        print(text.encode(encoding, errors="backslashreplace").decode(encoding))
+        _write_stdout(text.encode(encoding, errors="backslashreplace").decode(encoding) + "\n")
     else:
-        print(f"invalid ({result.code}) {result.reason}")
+        _write_stdout(f"invalid ({result.code}) {result.reason}\n")
 
 
 def _run(argv: Sequence[str] | None = None) -> int:
@@ -116,7 +153,7 @@ def _run(argv: Sequence[str] | None = None) -> int:
         payload: object = (
             _result_dict(results[0]) if len(results) == 1 else [_result_dict(r) for r in results]
         )
-        print(json.dumps(payload, ensure_ascii=True))
+        _write_stdout(json.dumps(payload, ensure_ascii=True) + "\n")
     elif not args.quiet:
         for result in results:
             _print_human(result)
@@ -127,11 +164,8 @@ def _run(argv: Sequence[str] | None = None) -> int:
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the command, returning 1 if its output pipe closes."""
     try:
-        result = _run(argv)
-        sys.stdout.flush()
-        return result
-    except BrokenPipeError:
-        sys.stdout = io.StringIO()
+        return _run(argv)
+    except _ClosedOutput:
         return 1
 
 
