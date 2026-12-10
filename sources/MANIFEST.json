@@ -1,0 +1,47 @@
+[
+  {
+    "name": "rfc5321.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc5321.txt",
+    "date": "2026-11-01",
+    "revision": "RFC number or URL snapshot",
+    "size": 225929,
+    "sha256": "7d560eddff1b213c17d4e1e5f95005728b2f05bc2b3947f0fcc91717c6707634",
+    "licence": "IETF Trust RFC terms"
+  },
+  {
+    "name": "rfc6531.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc6531.txt",
+    "date": "2026-11-01",
+    "revision": "RFC number or URL snapshot",
+    "size": 40977,
+    "sha256": "4f48303f7b7659d0b3149730b51a03d59799a95b4d2ca7d913533f97b9db4b40",
+    "licence": "IETF Trust BCP 78"
+  },
+  {
+    "name": "rfc5322.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc5322.txt",
+    "date": "2026-11-01",
+    "revision": "RFC number or URL snapshot",
+    "size": 122322,
+    "sha256": "cb459acca15a2aa895863eaeff6f1d5b9c4ca15578ae3e3706f757787a385969",
+    "licence": "IETF Trust RFC terms"
+  },
+  {
+    "name": "codecs.rst",
+    "url": "https://raw.githubusercontent.com/python/cpython/v3.14.2/Doc/library/codecs.rst",
+    "date": "2026-12-10",
+    "revision": "CPython v3.14.2",
+    "size": 82480,
+    "sha256": "7932ea6ca0bb0ea21b3b902b83d0217c93e6b41dd5cc17a9970052f8d9cf17cc",
+    "licence": "PSF License 2"
+  },
+  {
+    "name": "email-validator.json",
+    "url": "https://pypi.org/pypi/email-validator/2.4.0/json",
+    "date": "2026-12-10",
+    "revision": "email-validator 2.4.0",
+    "size": 28871,
+    "sha256": "ab1beed8e657175623e05e2c7e4c583b7edd6d4429fb98ad7a52dfeafd5d6908",
+    "licence": "metadata; Unlicense project"
+  }
+]
