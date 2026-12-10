@@ -75,3 +75,17 @@ def test_main_leaves_callers_pipe_descriptor_alone(monkeypatch: pytest.MonkeyPat
         assert os.path.samestat(before, os.fstat(writer))
         with pytest.raises(OSError):
             os.write(writer, b"x")
+
+
+@pytest.mark.parametrize("args", [["--help"], ["--version"], ["test@example.org"], ["--json", "x"]])
+def test_unavailable_stdout_has_fixed_diagnostic(
+    args: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with monkeypatch.context() as patch:
+        patch.setattr(sys, "stdout", None)
+        assert main(args) == 1
+    output = capsys.readouterr()
+    assert output.out == ""
+    assert output.err == "error: cannot write to stdout\n"
